@@ -181,7 +181,12 @@ class SQLParser(metaclass=ABCMeta):
             return execution_plan
 
         except Exception as e:
-            _logger.error(f"Failed to generate execution plan from AST: {e}")
+            # An unsupported SQL clause/function is a client-caused condition, not a
+            # driver fault: callers (e.g. Superset) already surface the re-raised
+            # SqlSyntaxError as a typed, user-facing query failure. Logging it at
+            # error level here made every one of those expected failures page as an
+            # unhandled error in downstream error-rate monitoring.
+            _logger.warning(f"Failed to generate execution plan from AST: {e}")
             raise SqlSyntaxError(f"Execution plan generation failed: {e}") from e
 
     def get_parse_info(self) -> dict:
